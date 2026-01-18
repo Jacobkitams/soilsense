@@ -71,6 +71,14 @@ class User extends Authenticatable
     }
 
     /**
+     * Get the plant scans for the user.
+     */
+    public function plantScans(): HasMany
+    {
+        return $this->hasMany(PlantScan::class);
+    }
+
+    /**
      * Get the activity logs for the user.
      */
     public function activityLogs(): HasMany

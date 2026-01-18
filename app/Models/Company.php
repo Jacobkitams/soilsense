@@ -33,6 +33,14 @@ class Company extends Model
     }
 
     /**
+     * Get the plant scans for the company.
+     */
+    public function plantScans(): HasMany
+    {
+        return $this->hasMany(PlantScan::class);
+    }
+
+    /**
      * Get the activity logs for the company.
      */
     public function activityLogs(): HasMany

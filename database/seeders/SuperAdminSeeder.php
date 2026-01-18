@@ -14,15 +14,16 @@ class SuperAdminSeeder extends Seeder
     public function run(): void
     {
         $superAdmin = User::create([
-            'name' => 'Super Admin',
-            'email' => 'superadmin@soilsense.com',
-            'password' => Hash::make('password'),
+            'name' => 'Super Administrator',
+            'email' => 'admin@soilsense.com',
+            'password' => Hash::make('SoilSense2025!'),
             'role' => 'super_admin',
             'status' => 'active',
             'company_id' => null, // Super admin doesn't belong to any company
         ]);
 
-        // Assign Super Admin role
-        $superAdmin->assignRole('Super Admin');
+        $this->command->info('Super admin created successfully!');
+        $this->command->info('Email: admin@soilsense.com');
+        $this->command->info('Password: SoilSense2025!');
     }
 }

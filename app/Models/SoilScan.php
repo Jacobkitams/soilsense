@@ -13,10 +13,26 @@ class SoilScan extends Model
         'image_path',
         'latitude',
         'longitude',
+        'photo_latitude',
+        'photo_longitude',
+        'device_latitude',
+        'device_longitude',
+        'location_verified',
         'soil_type',
         'moisture_level',
+        'nitrogen_estimate',
+        'phosphorus_estimate',
+        'potassium_estimate',
+        'moisture_estimate',
         'health_score',
+        'confidence_level',
         'recommendations',
+        'analysis_result',
+    ];
+
+    protected $casts = [
+        'location_verified' => 'boolean',
+        'analysis_result' => 'array',
     ];
 
     /**
