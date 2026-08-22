@@ -4,9 +4,9 @@
 @section('page-title', 'Plant Scans')
 
 @section('breadcrumb')
-    <li><a href="{{ route('dashboard') }}" class="hover:text-gray-700">Dashboard</a></li>
+    <li><a href="{{ route('dashboard') }}" class="hover:text-soil-ink">Dashboard</a></li>
     <li><span class="mx-2">/</span></li>
-    <li class="text-gray-900">Plant Scans</li>
+    <li class="text-soil-ink">Plant Scans</li>
 @endsection
 
 @section('content')
@@ -14,85 +14,85 @@
     <!-- Header -->
     <div class="flex items-center justify-between">
         <div>
-            <h2 class="text-2xl font-bold text-gray-900">All Plant Scans</h2>
-            <p class="text-gray-600 mt-1">View and audit all plant health scans across all companies</p>
+            <h2 class="text-2xl font-bold text-soil-ink">All Plant Scans</h2>
+            <p class="text-soil-ink-soft mt-1">View and audit all plant health scans across all companies</p>
         </div>
     </div>
-    
+
     <!-- Scans Grid -->
     @if($scans->count() > 0)
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             @foreach($scans as $scan)
-                <div class="bg-white rounded-xl shadow-sm border border-gray-100 hover:shadow-md transition-all overflow-hidden">
+                <div class="bg-soil-card border border-soil-border rounded-xl hover:border-soil-accent-soft/50 transition-all overflow-hidden">
                     <!-- Image -->
-                    <div class="aspect-w-16 aspect-h-12 bg-gray-100">
+                    <div class="bg-soil-bg-alt">
                         <img src="{{ asset('storage/' . $scan->image_path) }}" alt="Plant scan" class="w-full h-48 object-cover">
                     </div>
-                    
+
                     <!-- Content -->
                     <div class="p-6">
                         <!-- Plant Type & Date -->
                         <div class="flex items-center justify-between mb-4">
-                            <span class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-green-100 text-green-800">
+                            <span class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-soil-accent/15 text-soil-accent-soft">
                                 {{ $scan->plant_type }}
                             </span>
-                            <span class="text-sm text-gray-500">{{ $scan->created_at->format('M d, Y') }}</span>
+                            <span class="text-sm text-soil-ink-dim">{{ $scan->created_at->format('M d, Y') }}</span>
                         </div>
-                        
+
                         <!-- Detected Issue -->
                         <div class="mb-4">
-                            <h3 class="font-semibold text-gray-900 mb-2">{{ $scan->detected_issue ?? 'No issues detected' }}</h3>
+                            <h3 class="font-semibold text-soil-ink mb-2">{{ $scan->detected_issue ?? 'No issues detected' }}</h3>
                             @if($scan->severity_level)
-                                <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium 
-                                    @if($scan->severity_level === 'high') bg-red-100 text-red-800
-                                    @elseif($scan->severity_level === 'medium') bg-yellow-100 text-yellow-800
-                                    @else bg-blue-100 text-blue-800
+                                <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium
+                                    @if($scan->severity_level === 'high') bg-soil-clay/15 text-soil-clay
+                                    @elseif($scan->severity_level === 'medium') bg-soil-gold/15 text-soil-gold
+                                    @else bg-soil-accent/15 text-soil-accent-soft
                                     @endif">
                                     {{ ucfirst($scan->severity_level) }} Severity
                                 </span>
                             @endif
                         </div>
-                        
+
                         <!-- Confidence -->
                         @if($scan->confidence_percentage)
                             <div class="mb-4">
                                 <div class="flex items-center justify-between text-sm mb-1">
-                                    <span class="text-gray-600">Confidence</span>
-                                    <span class="font-semibold text-gray-900">{{ $scan->confidence_percentage }}%</span>
+                                    <span class="text-soil-ink-soft">Confidence</span>
+                                    <span class="font-semibold text-soil-ink">{{ $scan->confidence_percentage }}%</span>
                                 </div>
-                                <div class="w-full bg-gray-200 rounded-full h-2">
-                                    <div class="bg-soil-green-500 h-2 rounded-full" style="width: {{ $scan->confidence_percentage }}%"></div>
+                                <div class="w-full bg-soil-bg-alt rounded-full h-2">
+                                    <div class="bg-soil-accent h-2 rounded-full" style="width: {{ $scan->confidence_percentage }}%"></div>
                                 </div>
                             </div>
                         @endif
-                        
+
                         <!-- Company Info -->
-                        <div class="text-sm text-gray-600 mb-4 pb-4 border-b border-gray-100">
-                            <p><span class="font-medium">Company:</span> {{ $scan->company->name ?? 'N/A' }}</p>
-                            <p><span class="font-medium">Scanned by:</span> {{ $scan->user->name ?? 'Unknown' }}</p>
+                        <div class="text-sm text-soil-ink-soft mb-4 pb-4 border-b border-soil-border">
+                            <p><span class="font-medium text-soil-ink-dim">Company:</span> {{ $scan->company->name ?? 'N/A' }}</p>
+                            <p><span class="font-medium text-soil-ink-dim">Scanned by:</span> {{ $scan->user->name ?? 'Unknown' }}</p>
                         </div>
-                        
+
                         <!-- View Details Button -->
-                        <a href="{{ route('plant-scans.show', $scan) }}" class="block w-full text-center px-4 py-2 bg-soil-green-100 text-soil-green-700 rounded-lg hover:bg-soil-green-200 transition-colors font-medium">
+                        <a href="{{ route('plant-scans.show', $scan) }}" class="block w-full text-center px-4 py-2 bg-soil-accent/15 text-soil-accent-soft rounded-lg hover:bg-soil-accent/25 transition-colors font-medium">
                             View Full Report
                         </a>
                     </div>
                 </div>
             @endforeach
         </div>
-        
+
         <!-- Pagination -->
         <div class="mt-6">
             {{ $scans->links() }}
         </div>
     @else
         <!-- Empty State -->
-        <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-12 text-center">
-            <svg class="w-16 h-16 text-gray-300 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <div class="bg-soil-card border border-soil-border rounded-xl p-12 text-center">
+            <svg class="w-16 h-16 text-soil-ink-dim mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
             </svg>
-            <h3 class="text-lg font-semibold text-gray-900 mb-2">No plant scans yet</h3>
-            <p class="text-gray-600">Plant health scans will appear here once staff members start scanning</p>
+            <h3 class="text-lg font-semibold text-soil-ink mb-2">No plant scans yet</h3>
+            <p class="text-soil-ink-soft">Plant health scans will appear here once staff members start scanning</p>
         </div>
     @endif
 </div>

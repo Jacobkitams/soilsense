@@ -1,3 +1,42 @@
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700;9..144,900&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+@layer base {
+    body {
+        @apply bg-soil-bg text-soil-ink;
+    }
+
+    /* No hard bright borders anywhere -- subtle only, matches the rest of the design system. */
+    * {
+        transition-property: background-color, border-color, color, transform, box-shadow, opacity;
+        transition-duration: 0.2s;
+        transition-timing-function: ease-out;
+    }
+}
+
+@layer components {
+    .sidebar-link {
+        @apply text-soil-ink-soft;
+    }
+
+    .sidebar-link:hover {
+        background-color: rgba(63, 191, 107, 0.1);
+        transform: translateX(4px);
+        color: theme('colors.soil-ink');
+    }
+
+    .sidebar-link.active {
+        @apply bg-soil-accent text-soil-ink;
+    }
+
+    .sidebar-link.active:hover {
+        background-color: theme('colors.soil-accent-soft');
+    }
+
+    .soil-card {
+        @apply bg-soil-card border border-soil-border rounded-xl;
+    }
+}

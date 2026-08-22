@@ -8,74 +8,74 @@
         <!-- Header -->
         <div class="flex items-center justify-between">
             <div>
-                <h2 class="text-2xl font-bold text-gray-900">System Administrators</h2>
-                <p class="text-gray-600 mt-1">Manage system admin accounts across all companies</p>
+                <h2 class="text-2xl font-bold text-soil-ink">System Administrators</h2>
+                <p class="text-soil-ink-soft mt-1">Manage system admin accounts across all companies</p>
             </div>
             <a href="{{ route('users.create') }}"
-                class="px-4 py-2 bg-gradient-to-r from-soil-green-600 to-soil-green-500 text-white rounded-lg hover:from-soil-green-700 hover:to-soil-green-600 shadow-md">
+                class="px-4 py-2 bg-gradient-to-r from-soil-accent to-soil-accent-soft text-soil-bg rounded-lg font-medium hover:-translate-y-0.5 transition-all">
                 + Create Admin
             </a>
         </div>
 
         <!-- Admins List -->
-        <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+        <div class="bg-soil-card border border-soil-border rounded-xl overflow-hidden">
             @if($users->count() > 0)
                 <div class="overflow-x-auto">
                     <table class="w-full">
-                        <thead class="bg-gray-50 border-b border-gray-200">
+                        <thead class="bg-soil-bg-alt border-b border-soil-border">
                             <tr>
-                                <th class="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                                <th class="px-6 py-3 text-left text-xs font-semibold text-soil-ink-dim uppercase tracking-wider">
                                     Admin</th>
-                                <th class="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                                <th class="px-6 py-3 text-left text-xs font-semibold text-soil-ink-dim uppercase tracking-wider">
                                     Company</th>
-                                <th class="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                                <th class="px-6 py-3 text-left text-xs font-semibold text-soil-ink-dim uppercase tracking-wider">
                                     Contact</th>
-                                <th class="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                                <th class="px-6 py-3 text-left text-xs font-semibold text-soil-ink-dim uppercase tracking-wider">
                                     Status</th>
-                                <th class="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                                <th class="px-6 py-3 text-left text-xs font-semibold text-soil-ink-dim uppercase tracking-wider">
                                     Joined</th>
-                                <th class="px-6 py-3 text-right text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                                <th class="px-6 py-3 text-right text-xs font-semibold text-soil-ink-dim uppercase tracking-wider">
                                     Actions</th>
                             </tr>
                         </thead>
-                        <tbody class="divide-y divide-gray-200">
+                        <tbody class="divide-y divide-soil-border">
                             @foreach($users as $user)
-                                <tr class="hover:bg-gray-50">
+                                <tr class="hover:bg-white/5">
                                     <td class="px-6 py-4">
                                         <div class="flex items-center">
                                             <div
-                                                class="w-10 h-10 bg-gradient-to-br from-blue-500 to-blue-600 rounded-full flex items-center justify-center text-white font-semibold">
+                                                class="w-10 h-10 bg-gradient-to-br from-soil-accent to-soil-accent-deep rounded-full flex items-center justify-center text-soil-bg font-semibold">
                                                 {{ substr($user->name, 0, 1) }}
                                             </div>
                                             <div class="ml-3">
-                                                <p class="font-medium text-gray-900">{{ $user->name }}</p>
-                                                <p class="text-sm text-gray-500">{{ $user->email }}</p>
+                                                <p class="font-medium text-soil-ink">{{ $user->name }}</p>
+                                                <p class="text-sm text-soil-ink-dim">{{ $user->email }}</p>
                                             </div>
                                         </div>
                                     </td>
                                     <td class="px-6 py-4">
-                                        <span class="text-gray-900">{{ $user->company->name ?? 'N/A' }}</span>
+                                        <span class="text-soil-ink">{{ $user->company->name ?? 'N/A' }}</span>
                                     </td>
                                     <td class="px-6 py-4">
-                                        <p class="text-gray-900">{{ $user->phone ?? 'Not provided' }}</p>
+                                        <p class="text-soil-ink">{{ $user->phone ?? 'Not provided' }}</p>
                                     </td>
                                     <td class="px-6 py-4">
                                         <span
-                                            class="inline-block px-3 py-1 text-xs font-medium rounded-full {{ $user->status === 'active' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800' }}">
+                                            class="inline-block px-3 py-1 text-xs font-medium rounded-full {{ $user->status === 'active' ? 'bg-soil-accent/15 text-soil-accent-soft' : 'bg-soil-clay/15 text-soil-clay' }}">
                                             {{ ucfirst($user->status) }}
                                         </span>
                                     </td>
-                                    <td class="px-6 py-4 text-sm text-gray-600">
+                                    <td class="px-6 py-4 text-sm text-soil-ink-soft">
                                         {{ $user->created_at->format('M d, Y') }}
                                     </td>
                                     <td class="px-6 py-4 text-right">
                                         <div class="flex items-center justify-end space-x-2">
                                             <a href="{{ route('users.show', $user) }}"
-                                                class="text-blue-600 hover:text-blue-800 font-medium text-sm">
+                                                class="text-soil-ink-soft hover:text-soil-ink font-medium text-sm">
                                                 View
                                             </a>
                                             <a href="{{ route('users.edit', $user) }}"
-                                                class="text-soil-green-600 hover:text-soil-green-800 font-medium text-sm">
+                                                class="text-soil-accent-soft hover:text-soil-accent font-medium text-sm">
                                                 Edit
                                             </a>
                                         </div>
@@ -87,20 +87,20 @@
                 </div>
 
                 <!-- Pagination -->
-                <div class="px-6 py-4 border-t border-gray-200">
+                <div class="px-6 py-4 border-t border-soil-border">
                     {{ $users->links() }}
                 </div>
             @else
                 <!-- Empty State -->
                 <div class="text-center py-12">
-                    <svg class="w-16 h-16 text-gray-300 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <svg class="w-16 h-16 text-soil-ink-dim mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                             d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
                     </svg>
-                    <h3 class="text-lg font-medium text-gray-900 mb-2">No System Admins Yet</h3>
-                    <p class="text-gray-600 mb-4">Get started by creating your first system administrator.</p>
+                    <h3 class="text-lg font-medium text-soil-ink mb-2">No System Admins Yet</h3>
+                    <p class="text-soil-ink-soft mb-4">Get started by creating your first system administrator.</p>
                     <a href="{{ route('users.create') }}"
-                        class="inline-block px-4 py-2 bg-soil-green-600 text-white rounded-lg hover:bg-soil-green-700">
+                        class="inline-block px-4 py-2 bg-soil-accent text-soil-bg rounded-lg hover:bg-soil-accent-soft transition-colors">
                         Create Admin
                     </a>
                 </div>

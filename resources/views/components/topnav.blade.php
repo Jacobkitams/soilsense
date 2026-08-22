@@ -1,11 +1,11 @@
-<header class="bg-white border-b border-gray-200 px-6 py-4">
+<header class="bg-soil-bg-alt border-b border-soil-border px-6 py-4">
     <div class="flex items-center justify-between">
         <!-- Page Title / Breadcrumb -->
         <div>
-            <h1 class="text-2xl font-bold text-gray-900">@yield('page-title', 'Dashboard')</h1>
+            <h1 class="font-display text-2xl font-semibold text-soil-ink">@yield('page-title', 'Dashboard')</h1>
             @hasSection('breadcrumb')
                 <nav class="flex mt-1" aria-label="Breadcrumb">
-                    <ol class="flex items-center space-x-2 text-sm text-gray-500">
+                    <ol class="flex items-center space-x-2 text-sm text-soil-ink-dim">
                         @yield('breadcrumb')
                     </ol>
                 </nav>
@@ -18,34 +18,34 @@
                 <!-- Profile Picture -->
                 <div class="flex items-center space-x-3">
                     <div class="text-right">
-                        <p class="text-sm font-semibold text-gray-900">{{ auth()->user()->name }}</p>
-                        <p class="text-xs text-gray-500">
+                        <p class="text-sm font-semibold text-soil-ink">{{ auth()->user()->name }}</p>
+                        <p class="text-xs text-soil-ink-dim">
                             @if(auth()->user()->role === 'super_admin')
                                 <span
-                                    class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-purple-100 text-purple-800">
+                                    class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-soil-gold/15 text-soil-gold">
                                     Super Admin
                                 </span>
                             @elseif(auth()->user()->role === 'admin')
                                 <span
-                                    class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+                                    class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-soil-accent/15 text-soil-accent-soft">
                                     System Admin
                                 </span>
                             @else
                                 <span
-                                    class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
+                                    class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-white/5 text-soil-ink-soft">
                                     Staff
                                 </span>
                             @endif
                         </p>
                     </div>
                     <div
-                        class="w-10 h-10 rounded-full bg-gradient-to-br from-soil-green-500 to-soil-green-600 flex items-center justify-center text-white font-semibold shadow-md">
+                        class="w-10 h-10 rounded-full bg-gradient-to-br from-soil-accent to-soil-accent-deep flex items-center justify-center text-soil-bg font-semibold">
                         {{ strtoupper(substr(auth()->user()->name, 0, 1)) }}
                     </div>
                 </div>
 
                 <!-- Dropdown Arrow -->
-                <svg class="w-4 h-4 text-gray-400 transition-transform" :class="{ 'rotate-180': open }" fill="none"
+                <svg class="w-4 h-4 text-soil-ink-dim transition-transform" :class="{ 'rotate-180': open }" fill="none"
                     stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
                 </svg>
@@ -58,10 +58,10 @@
                 x-transition:leave="transition ease-in duration-75"
                 x-transition:leave-start="transform opacity-100 scale-100"
                 x-transition:leave-end="transform opacity-0 scale-95"
-                class="absolute right-0 mt-2 w-48 bg-white rounded-lg shadow-lg py-1 border border-gray-200 z-50">
+                class="absolute right-0 mt-2 w-48 bg-soil-bg-alt rounded-lg shadow-lg py-1 border border-soil-border z-50">
 
                 <a href="{{ route('settings.profile') }}"
-                    class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 transition-colors">
+                    class="block px-4 py-2 text-sm text-soil-ink-soft hover:bg-white/5 transition-colors">
                     <div class="flex items-center space-x-2">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -72,7 +72,7 @@
                 </a>
 
                 <a href="{{ route('settings.profile') }}"
-                    class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 transition-colors">
+                    class="block px-4 py-2 text-sm text-soil-ink-soft hover:bg-white/5 transition-colors">
                     <div class="flex items-center space-x-2">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -82,7 +82,7 @@
                     </div>
                 </a>
 
-                <div class="border-t border-gray-100 my-1"></div>
+                <div class="border-t border-soil-border my-1"></div>
 
                 <form method="POST" action="{{ route('logout') }}">
                     @csrf
