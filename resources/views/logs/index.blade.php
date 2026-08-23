@@ -67,7 +67,7 @@
                                     @endif
                                 </td>
                                 <td class="px-6 py-4">
-                                    <p class="text-sm text-soil-ink">{{ $log->description }}</p>
+                                    <p class="text-sm text-soil-ink">{{ $log->activity }}</p>
                                 </td>
                                 <td class="px-6 py-4">
                                     <div class="text-sm text-soil-ink">{{ $log->created_at->format('M d, Y') }}</div>

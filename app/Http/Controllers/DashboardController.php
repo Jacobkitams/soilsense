@@ -46,7 +46,9 @@ class DashboardController extends Controller
             ->take(10)
             ->get();
 
-        return view('dashboard.super-admin', compact('stats', 'recent_activities'));
+        $recent_scans = $this->buildRecentScans(SoilScan::query(), PlantScan::query());
+
+        return view('dashboard.super-admin', compact('stats', 'recent_activities', 'recent_scans'));
     }
 
 
@@ -59,13 +61,25 @@ class DashboardController extends Controller
         $companyId = $user->company_id;
 
         $stats = [
+            // Keys below must match what dashboard/system-admin.blade.php
+            // actually reads ($stats['active_staff'], ['recent_soil_scans'],
+            // ['recent_plant_scans']) — this whole block was previously
+            // using different key names than the view, so every one of
+            // these silently rendered as 0 via the `?? 0` fallback.
             'total_staff' => User::where('company_id', $companyId)
                 ->where('role', 'staff')
                 ->count(),
+            'active_staff' => User::where('company_id', $companyId)
+                ->where('role', 'staff')
+                ->where('status', 'active')
+                ->count(),
             'total_soil_scans' => SoilScan::where('company_id', $companyId)->count(),
+            'recent_soil_scans' => SoilScan::where('company_id', $companyId)
+                ->whereMonth('created_at', now()->month)
+                ->count(),
             'total_plant_scans' => PlantScan::where('company_id', $companyId)->count(),
-            'recent_scans_count' => SoilScan::where('company_id', $companyId)
-                ->where('created_at', '>=', now()->subDays(7))
+            'recent_plant_scans' => PlantScan::where('company_id', $companyId)
+                ->whereMonth('created_at', now()->month)
                 ->count(),
         ];
 
@@ -87,11 +101,26 @@ class DashboardController extends Controller
             ->take(10)
             ->get();
 
+        // Was previously missing entirely, so this panel always rendered
+        // its empty state regardless of how much real activity there was.
+        $recent_activities = ActivityLog::with('user')
+            ->where('company_id', $companyId)
+            ->latest()
+            ->take(10)
+            ->get();
+
+        $recent_scans = $this->buildRecentScans(
+            SoilScan::where('company_id', $companyId),
+            PlantScan::where('company_id', $companyId)
+        );
+
         return view('dashboard.system-admin', compact(
             'stats',
             'recentSoilScans',
             'recentPlantScans',
-            'staff'
+            'staff',
+            'recent_activities',
+            'recent_scans'
         ));
     }
 
@@ -102,11 +131,23 @@ class DashboardController extends Controller
     {
         $user = auth()->user();
 
+        $mySoilScans = SoilScan::where('user_id', $user->id)->count();
+        $myPlantScans = PlantScan::where('user_id', $user->id)->count();
+
         $stats = [
-            'my_soil_scans' => SoilScan::where('user_id', $user->id)->count(),
-            'my_plant_scans' => PlantScan::where('user_id', $user->id)->count(),
-            'recent_scans_count' => SoilScan::where('user_id', $user->id)
-                ->where('created_at', '>=', now()->subDays(7))
+            // Keys below must match what dashboard/staff.blade.php actually
+            // reads ($stats['my_scans'], ['soil_scans'], ['recent_soil'],
+            // ['plant_scans'], ['recent_plant']) — this whole block was
+            // previously using different key names than the view, so every
+            // stat card silently rendered 0 regardless of real scan counts.
+            'my_scans' => $mySoilScans + $myPlantScans,
+            'soil_scans' => $mySoilScans,
+            'recent_soil' => SoilScan::where('user_id', $user->id)
+                ->whereMonth('created_at', now()->month)
+                ->count(),
+            'plant_scans' => $myPlantScans,
+            'recent_plant' => PlantScan::where('user_id', $user->id)
+                ->whereMonth('created_at', now()->month)
                 ->count(),
         ];
 
@@ -120,10 +161,35 @@ class DashboardController extends Controller
             ->take(10)
             ->get();
 
+        // The view expects $recent_scans (a merged, scan_type-tagged
+        // collection) — it was previously never given that variable at
+        // all, so its "Recent Scans" section silently never rendered.
+        $recent_scans = $this->buildRecentScans(
+            SoilScan::where('user_id', $user->id),
+            PlantScan::where('user_id', $user->id)
+        );
+
         return view('dashboard.staff', compact(
             'stats',
             'recentSoilScans',
-            'recentPlantScans'
+            'recentPlantScans',
+            'recent_scans'
         ));
+    }
+
+    /**
+     * Merge soil + plant scans from the given (already-scoped) query
+     * builders into one collection, each tagged with a scan_type so the
+     * shared recent-scans view partial can render and link them uniformly.
+     */
+    private function buildRecentScans($soilQuery, $plantQuery, int $limit = 8)
+    {
+        $soil = $soilQuery->with('user')->latest()->take($limit)->get()
+            ->each(fn ($scan) => $scan->scan_type = 'soil');
+
+        $plant = $plantQuery->with('user')->latest()->take($limit)->get()
+            ->each(fn ($scan) => $scan->scan_type = 'plant');
+
+        return $soil->concat($plant)->sortByDesc('created_at')->take($limit)->values();
     }
 }
