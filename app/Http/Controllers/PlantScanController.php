@@ -3,21 +3,21 @@
 namespace App\Http\Controllers;
 
 use App\Models\PlantScan;
-use App\Services\PlantAnalysisService;
+use App\Services\PlantHealthEstimator;
 use App\Services\ActivityLogService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 
 class PlantScanController extends Controller
 {
-    protected $plantAnalysisService;
+    protected $plantHealthEstimator;
     protected $activityLogService;
 
     public function __construct(
-        PlantAnalysisService $plantAnalysisService,
+        PlantHealthEstimator $plantHealthEstimator,
         ActivityLogService $activityLogService
     ) {
-        $this->plantAnalysisService = $plantAnalysisService;
+        $this->plantHealthEstimator = $plantHealthEstimator;
         $this->activityLogService = $activityLogService;
     }
 
@@ -69,8 +69,10 @@ class PlantScanController extends Controller
     {
         $request->validate([
             'image' => 'required|image|mimes:jpeg,png,jpg|max:10240',
-            'plant_type' => 'required|string|max:255',
+            // Optional now — leave it blank and the AI identifies the species itself.
+            'plant_type' => 'nullable|string|max:255',
             'growth_stage' => 'nullable|string|max:255',
+            'symptoms' => 'nullable|string|max:2000',
             'latitude' => 'nullable|numeric',
             'longitude' => 'nullable|numeric',
         ]);
@@ -81,13 +83,13 @@ class PlantScanController extends Controller
         $imagePath = $request->file('image')->store('plant-scans', 'public');
         $fullPath = storage_path('app/public/' . $imagePath);
 
-        // Run AI analysis
-        $analysis = $this->plantAnalysisService->analyzePlant(
+        // Run AI analysis (Groq vision call, with an automatic keyword-heuristic
+        // fallback baked into the estimator if the API is unreachable)
+        $analysis = $this->plantHealthEstimator->analyzeImage(
             $fullPath,
             $request->input('plant_type'),
             $request->input('growth_stage'),
-            $request->input('latitude'),
-            $request->input('longitude')
+            $request->input('symptoms')
         );
 
         // Create plant scan record
@@ -95,7 +97,9 @@ class PlantScanController extends Controller
             'user_id' => $user->id,
             'company_id' => $user->company_id,
             'image_path' => $imagePath,
-            'plant_type' => $request->input('plant_type'),
+            'plant_type' => $request->input('plant_type'), // exactly what the user typed, or null — never overwritten
+            'identified_plant' => $analysis['identified_plant'],
+            'identification_confidence' => $analysis['identification_confidence'],
             'growth_stage' => $request->input('growth_stage'),
             'latitude' => $request->input('latitude'),
             'longitude' => $request->input('longitude'),
@@ -105,6 +109,7 @@ class PlantScanController extends Controller
             'likely_cause' => $analysis['likely_cause'],
             'recommendations' => $analysis['recommendations'],
             'analysis_result' => $analysis['analysis_result'],
+            'source' => $analysis['source'],
         ]);
 
         // Log activity

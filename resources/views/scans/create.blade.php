@@ -103,9 +103,10 @@
                         </div>
 
                         <div>
-                            <label class="block text-sm font-semibold text-soil-ink-soft mb-2">Plant Type</label>
+                            <label class="block text-sm font-semibold text-soil-ink-soft mb-2">Plant Type (Optional)</label>
                             <input type="text" name="plant_type" placeholder="e.g., Tomato, Wheat, Corn"
                                 class="w-full px-4 py-3 bg-soil-bg-alt border border-soil-border rounded-lg text-soil-ink focus:outline-none focus:ring-2 focus:ring-soil-accent focus:border-soil-accent">
+                            <p class="mt-2 text-sm text-soil-ink-dim">Leave blank to let the AI identify the species from the photo — it also double-checks your answer against the image either way.</p>
                         </div>
 
                         <div class="grid grid-cols-2 gap-4">

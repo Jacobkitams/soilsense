@@ -12,6 +12,8 @@ class PlantScan extends Model
         'company_id',
         'image_path',
         'plant_type',
+        'identified_plant',
+        'identification_confidence',
         'growth_stage',
         'latitude',
         'longitude',
@@ -21,6 +23,7 @@ class PlantScan extends Model
         'likely_cause',
         'recommendations',
         'analysis_result',
+        'source',
     ];
 
     protected $casts = [

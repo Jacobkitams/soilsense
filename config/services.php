@@ -35,4 +35,10 @@ return [
         ],
     ],
 
+    'groq' => [
+        'api_key' => env('GROQ_API_KEY'),
+        // Groq's current vision-capable model (console.groq.com/docs/vision).
+        'model' => env('GROQ_MODEL', 'qwen/qwen3.6-27b'),
+    ],
+
 ];
