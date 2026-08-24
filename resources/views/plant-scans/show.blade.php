@@ -16,14 +16,30 @@
     $aiType = $plantScan->identified_plant;
     $typeMismatch = $userType && $aiType && strtolower($userType) !== strtolower($aiType);
     $displayType = $aiType ?: $userType;
+    $lowConfidence = $plantScan->isLowConfidence();
+    $speciesUncertain = $plantScan->isSpeciesUncertain();
+    $images = $plantScan->allImagePaths();
+    $trend = $plantScan->trendVsPrevious();
+    $history = $plantScan->previousScansUnderLabel();
 @endphp
 
 @section('content')
     <div class="max-w-4xl mx-auto space-y-6">
         <div class="bg-soil-card border border-soil-border rounded-xl p-8 grid gap-8 md:grid-cols-2">
             <div>
-                <img src="{{ asset('storage/' . $plantScan->image_path) }}" alt="Plant scan"
+                <img src="{{ asset('storage/' . ($images[0] ?? '')) }}" alt="Plant scan"
                     class="w-full h-64 object-cover rounded-lg border border-soil-border">
+
+                @if(count($images) > 1)
+                    <div class="mt-2 flex gap-2">
+                        @foreach($images as $img)
+                            <a href="{{ asset('storage/' . $img) }}" target="_blank" rel="noopener">
+                                <img src="{{ asset('storage/' . $img) }}" alt="Additional plant photo"
+                                    class="w-16 h-16 rounded-lg object-cover border border-soil-border hover:border-soil-accent-soft transition-colors">
+                            </a>
+                        @endforeach
+                    </div>
+                @endif
 
                 <div class="mt-4 flex items-center flex-wrap gap-2">
                     @if($displayType)
@@ -76,6 +92,29 @@
                     </p>
                 @endif
 
+                @if($speciesUncertain)
+                    <p class="text-xs text-soil-ink-dim">
+                        Not fully sure this is a {{ $aiType }} ({{ $plantScan->identification_confidence }}%) &mdash; if
+                        that's wrong, the diagnosis below may not apply.
+                    </p>
+                @endif
+
+                @if($plantScan->plant_label)
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-white/5 text-soil-ink-soft">
+                            {{ $plantScan->plant_label }}
+                        </span>
+                        @if($trend)
+                            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium
+                                @if($trend === 'Improving') bg-soil-moss/15 text-soil-moss
+                                @elseif($trend === 'Worsening') bg-soil-clay/15 text-soil-clay
+                                @else bg-soil-ochre/15 text-soil-ochre @endif">
+                                {{ $trend }}
+                            </span>
+                        @endif
+                    </div>
+                @endif
+
                 <div>
                     <div class="flex items-center justify-between mb-1">
                         <span class="text-sm font-semibold text-soil-ink-soft">Diagnosis</span>
@@ -96,8 +135,24 @@
                             </span>
                         @endif
                     </div>
-                    <p class="text-2xl font-bold text-soil-ink">{{ $plantScan->detected_issue ?? 'N/A' }}</p>
+                    @if($lowConfidence)
+                        <p class="text-lg font-semibold text-soil-ink-soft">
+                            {{ $plantScan->detected_issue ?? 'N/A' }}
+                            <span class="text-soil-ink-dim font-normal text-sm">(low confidence)</span>
+                        </p>
+                    @else
+                        <p class="text-2xl font-bold text-soil-ink">{{ $plantScan->detected_issue ?? 'N/A' }}</p>
+                    @endif
                 </div>
+
+                @if($lowConfidence)
+                    <div class="bg-white/5 border border-soil-border rounded-lg p-3 text-sm text-soil-ink-soft">
+                        We're not confident enough in this result
+                        ({{ $plantScan->confidence_percentage !== null ? $plantScan->confidence_percentage . '%' : 'no score' }})
+                        to give a reliable diagnosis. Retake the photo with better lighting, get closer to the affected
+                        area, or try a different angle.
+                    </div>
+                @endif
 
                 @if($plantScan->source === 'heuristic_fallback')
                     <div class="bg-soil-gold/10 border border-soil-gold/25 rounded-lg p-3 text-sm text-soil-ink-soft">
@@ -115,13 +170,17 @@
                     </div>
                     <div class="bg-soil-bg-alt rounded-lg p-3 text-center">
                         <p class="text-xs text-soil-ink-dim uppercase tracking-wide">Severity</p>
-                        <p class="text-lg font-semibold mt-1
-                            @if($plantScan->severity_level === 'high') text-soil-clay
-                            @elseif($plantScan->severity_level === 'medium') text-soil-gold
-                            @elseif($plantScan->severity_level === 'low') text-soil-accent-soft
-                            @else text-soil-ink @endif">
-                            {{ $plantScan->severity_level ? ucfirst($plantScan->severity_level) : 'N/A' }}
-                        </p>
+                        @if($lowConfidence)
+                            <p class="text-lg font-semibold mt-1 text-soil-ink-soft">Uncertain</p>
+                        @else
+                            <p class="text-lg font-semibold mt-1
+                                @if($plantScan->severity_level === 'high') text-soil-clay
+                                @elseif($plantScan->severity_level === 'medium') text-soil-gold
+                                @elseif($plantScan->severity_level === 'low') text-soil-accent-soft
+                                @else text-soil-ink @endif">
+                                {{ $plantScan->severity_level ? ucfirst($plantScan->severity_level) : 'N/A' }}
+                            </p>
+                        @endif
                     </div>
                 </div>
 
@@ -146,6 +205,31 @@
                 </div>
             </div>
         </div>
+
+        @if($history->isNotEmpty())
+            <div class="bg-soil-card border border-soil-border rounded-xl p-6">
+                <p class="text-sm font-semibold text-soil-ink-soft mb-4">History for &ldquo;{{ $plantScan->plant_label }}&rdquo;</p>
+                <div class="space-y-1">
+                    @foreach($history as $past)
+                        <div class="flex items-center gap-3 text-sm py-2.5 border-b border-soil-border last:border-0">
+                            <span class="text-soil-ink-dim w-24 flex-shrink-0">{{ $past->created_at->format('M d, Y') }}</span>
+                            <span class="text-soil-ink flex-1 truncate">{{ $past->detected_issue ?? 'N/A' }}</span>
+                            <span class="text-xs font-medium w-16 text-right flex-shrink-0
+                                @if($past->severity_level === 'high') text-soil-clay
+                                @elseif($past->severity_level === 'medium') text-soil-gold
+                                @elseif($past->severity_level === 'low') text-soil-accent-soft
+                                @else text-soil-ink-dim @endif">
+                                {{ $past->severity_level ? ucfirst($past->severity_level) : 'Healthy' }}
+                            </span>
+                            <a href="{{ route('plant-scans.show', $past) }}"
+                                class="text-soil-accent-soft hover:text-soil-accent text-xs font-medium flex-shrink-0">
+                                View
+                            </a>
+                        </div>
+                    @endforeach
+                </div>
+            </div>
+        @endif
 
         <div class="flex items-center justify-between">
             <a href="{{ route('plant-scans.index') }}" class="px-4 py-2 border border-soil-border text-soil-ink-soft rounded-lg hover:bg-white/5">

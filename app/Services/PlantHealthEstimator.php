@@ -15,8 +15,8 @@ class PlantHealthEstimator
      * method never throws — a scan should never hard-fail because a third
      * party API had a bad moment.
      */
-    public function analyzeImage(
-        string $imagePath,
+    public function analyzeImages(
+        array $imagePaths,
         ?string $plantType,
         ?string $growthStage = null,
         ?string $symptoms = null
@@ -28,7 +28,7 @@ class PlantHealthEstimator
         }
 
         try {
-            $result = $this->callGroqVision($imagePath, $plantType, $growthStage, $symptoms, $apiKey);
+            $result = $this->callGroqVision($imagePaths, $plantType, $growthStage, $symptoms, $apiKey);
         } catch (\Throwable $e) {
             Log::warning('Groq vision call failed, using heuristic fallback.', [
                 'error' => $e->getMessage(),
@@ -44,14 +44,23 @@ class PlantHealthEstimator
      * @return array|null null means "no usable result", caller falls back.
      */
     private function callGroqVision(
-        string $imagePath,
+        array $imagePaths,
         ?string $plantType,
         ?string $growthStage,
         ?string $symptoms,
         string $apiKey
     ): ?array {
-        $imageData = base64_encode(file_get_contents($imagePath));
-        $mimeType = mime_content_type($imagePath) ?: 'image/jpeg';
+        $imageBlocks = array_map(function (string $path) {
+            $data = base64_encode(file_get_contents($path));
+            $mimeType = mime_content_type($path) ?: 'image/jpeg';
+
+            return ['type' => 'image_url', 'image_url' => ['url' => "data:{$mimeType};base64,{$data}"]];
+        }, $imagePaths);
+
+        $content = array_merge(
+            [['type' => 'text', 'text' => $this->buildPrompt($plantType, $growthStage, $symptoms, count($imagePaths))]],
+            $imageBlocks
+        );
 
         $response = Http::withToken($apiKey)
             ->timeout(15)
@@ -60,12 +69,7 @@ class PlantHealthEstimator
                 'messages' => [
                     [
                         'role' => 'user',
-                        'content' => [
-                            ['type' => 'text', 'text' => $this->buildPrompt($plantType, $growthStage, $symptoms)],
-                            ['type' => 'image_url', 'image_url' => [
-                                'url' => "data:{$mimeType};base64,{$imageData}",
-                            ]],
-                        ],
+                        'content' => $content,
                     ],
                 ],
                 'temperature' => 0.4,
@@ -162,12 +166,12 @@ class PlantHealthEstimator
         };
     }
 
-    private function buildPrompt(?string $plantType, ?string $growthStage, ?string $symptoms): string
+    private function buildPrompt(?string $plantType, ?string $growthStage, ?string $symptoms, int $photoCount = 1): string
     {
         $stageContext = $growthStage ? "The plant is at the {$growthStage} growth stage." : '';
 
         return <<<PROMPT
-        You are assisting a plant health scanning tool. Analyze the attached photo.
+        You are assisting a plant health scanning tool. You are shown {$this->photoCountLabel($photoCount)} of the same plant. {$this->multiPhotoInstruction($photoCount)}
 
         {$this->plantTypeContext($plantType)}
         {$stageContext}
@@ -184,6 +188,18 @@ class PlantHealthEstimator
           "recommendation": "<one or two specific, actionable sentences>"
         }
         PROMPT;
+    }
+
+    private function photoCountLabel(int $count): string
+    {
+        return $count <= 1 ? 'one photo' : "{$count} photos, taken from different angles";
+    }
+
+    private function multiPhotoInstruction(int $count): string
+    {
+        return $count > 1
+            ? 'Weigh all photos together for a more reliable assessment than a single image would give.'
+            : '';
     }
 
     private function plantTypeContext(?string $plantType): string

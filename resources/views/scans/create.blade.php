@@ -89,17 +89,44 @@
                 <!-- Plant Scan Form -->
                 <div x-show="scanType === 'plant'" x-cloak class="col-span-2 mt-6">
                     <form action="{{ route('plant-scans.store') }}" method="POST" enctype="multipart/form-data"
-                        class="space-y-6">
+                        class="space-y-6" x-data="plantImagePicker()"
+                        @submit="if (files.length === 0) { $event.preventDefault(); error = 'Please add at least one photo.'; }">
                         @csrf
 
                         <div>
                             <label class="block text-sm font-semibold text-soil-ink-soft mb-2">
-                                Upload Plant Image <span class="text-red-500">*</span>
+                                Plant Photos — up to 3 <span class="text-red-500">*</span>
                             </label>
-                            <input type="file" name="image" accept="image/*" required
-                                class="w-full px-4 py-3 bg-soil-bg-alt border border-soil-border rounded-lg text-soil-ink focus:outline-none focus:ring-2 focus:ring-soil-accent focus:border-soil-accent">
-                            <p class="mt-2 text-sm text-soil-ink-dim">Upload a clear image of the plant leaves or affected area.
+                            <input type="file" x-ref="fileInput" name="images[]" accept="image/*" multiple class="hidden"
+                                @change="addFiles($event.target.files); $event.target.value = ''">
+                            <button type="button" @click="$refs.fileInput.click()"
+                                class="w-full px-4 py-3 bg-soil-bg-alt border border-dashed border-soil-border rounded-lg text-sm font-medium text-soil-ink-soft hover:border-soil-accent-soft transition-colors text-left">
+                                <span x-show="files.length === 0">Click to choose 1&ndash;3 photos</span>
+                                <span x-show="files.length > 0" x-text="files.length + (files.length > 1 ? ' photos selected' : ' photo selected') + (files.length < 3 ? ' — click to add more' : '')"></span>
+                            </button>
+                            <p class="mt-2 text-sm text-soil-ink-dim">
+                                Multiple angles of the same plant improve accuracy. Max 3 photos, 5MB each.
                             </p>
+
+                            <div class="mt-3 flex gap-3 flex-wrap" x-show="files.length > 0">
+                                <template x-for="(file, index) in files" :key="file.__id">
+                                    <div class="relative w-20 h-20">
+                                        <img :src="file.__url" class="w-20 h-20 rounded-lg object-cover border border-soil-border">
+                                        <button type="button" @click="removeFile(index)"
+                                            class="absolute -top-2 -right-2 w-5 h-5 bg-soil-clay text-white rounded-full flex items-center justify-center text-xs leading-none">
+                                            &times;
+                                        </button>
+                                    </div>
+                                </template>
+                            </div>
+
+                            <p x-show="error" x-text="error" class="mt-2 text-sm text-red-500"></p>
+                            @error('images')
+                                <p class="mt-2 text-sm text-red-500">{{ $message }}</p>
+                            @enderror
+                            @error('images.*')
+                                <p class="mt-2 text-sm text-red-500">{{ $message }}</p>
+                            @enderror
                         </div>
 
                         <div>
@@ -107,6 +134,13 @@
                             <input type="text" name="plant_type" placeholder="e.g., Tomato, Wheat, Corn"
                                 class="w-full px-4 py-3 bg-soil-bg-alt border border-soil-border rounded-lg text-soil-ink focus:outline-none focus:ring-2 focus:ring-soil-accent focus:border-soil-accent">
                             <p class="mt-2 text-sm text-soil-ink-dim">Leave blank to let the AI identify the species from the photo — it also double-checks your answer against the image either way.</p>
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-semibold text-soil-ink-soft mb-2">Plant Label (Optional)</label>
+                            <input type="text" name="plant_label" placeholder="e.g., Balcony tomato #1"
+                                class="w-full px-4 py-3 bg-soil-bg-alt border border-soil-border rounded-lg text-soil-ink focus:outline-none focus:ring-2 focus:ring-soil-accent focus:border-soil-accent">
+                            <p class="mt-2 text-sm text-soil-ink-dim">Give it a name to track this specific plant across future scans and see whether it's improving over time.</p>
                         </div>
 
                         <div class="grid grid-cols-2 gap-4">
@@ -162,4 +196,39 @@
             </div>
         </div>
     </div>
+
+    @push('scripts')
+        <script>
+            function plantImagePicker() {
+                return {
+                    files: [],
+                    error: '',
+                    addFiles(fileList) {
+                        this.error = '';
+                        for (const f of Array.from(fileList)) {
+                            if (this.files.length >= 3) {
+                                this.error = 'Maximum 3 photos.';
+                                break;
+                            }
+                            f.__id = Date.now() + '-' + Math.random().toString(36).slice(2);
+                            f.__url = URL.createObjectURL(f);
+                            this.files.push(f);
+                        }
+                        this.syncInput();
+                    },
+                    removeFile(index) {
+                        URL.revokeObjectURL(this.files[index].__url);
+                        this.files.splice(index, 1);
+                        this.error = '';
+                        this.syncInput();
+                    },
+                    syncInput() {
+                        const dt = new DataTransfer();
+                        this.files.forEach(f => dt.items.add(f));
+                        this.$refs.fileInput.files = dt.files;
+                    },
+                };
+            }
+        </script>
+    @endpush
 @endsection
