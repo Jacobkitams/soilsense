@@ -9,7 +9,7 @@
         <div class="bg-soil-card border border-soil-border rounded-xl p-8">
             <h2 class="text-2xl font-bold text-soil-ink mb-6">Choose Scan Type</h2>
 
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-6" x-data="{ scanType: 'soil' }">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6" x-data="{ scanType: 'soil', soilPreview: null }">
                 <!-- Soil Scan Option -->
                 <button @click="scanType = 'soil'"
                     :class="scanType === 'soil' ? 'border-soil-accent bg-soil-accent/10' : 'border-soil-border'"
@@ -55,9 +55,19 @@
                                 Upload Soil Image <span class="text-red-500">*</span>
                             </label>
                             <input type="file" name="image" accept="image/*" required
-                                class="w-full px-4 py-3 bg-soil-bg-alt border border-soil-border rounded-lg text-soil-ink focus:outline-none focus:ring-2 focus:ring-soil-accent focus:border-soil-accent">
+                                @change="soilPreview = $event.target.files[0] ? URL.createObjectURL($event.target.files[0]) : null"
+                                class="w-full px-4 py-3 bg-soil-bg-alt border border-soil-border rounded-lg text-soil-ink focus:outline-none focus:ring-2 focus:ring-soil-accent focus:border-soil-accent @error('image') border-red-500 @enderror">
                             <p class="mt-2 text-sm text-soil-ink-dim">Upload a clear image of the soil. GPS data will be
                                 extracted if available.</p>
+                            @error('image')
+                                <p class="mt-2 text-sm text-red-500">{{ $message }}</p>
+                            @enderror
+
+                            <!-- Image Preview -->
+                            <div x-show="soilPreview" x-cloak class="mt-4">
+                                <img :src="soilPreview" alt="Soil image preview"
+                                    class="w-full max-h-64 object-cover rounded-lg border border-soil-border">
+                            </div>
                         </div>
 
                         <div class="grid grid-cols-2 gap-4">

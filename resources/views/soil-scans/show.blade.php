@@ -46,6 +46,11 @@
                         <span class="text-sm font-semibold text-soil-ink-soft">Health Score</span>
                         <span class="text-2xl font-bold text-soil-ink">{{ $soilScan->health_score !== null ? $soilScan->health_score . '/100' : 'N/A' }}</span>
                     </div>
+                    @if($soilScan->soil_type)
+                        <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-soil-accent/15 text-soil-accent-soft mb-2">
+                            {{ $soilScan->soil_type }} soil
+                        </span>
+                    @endif
                     @if($soilScan->health_score !== null)
                         <div class="w-full bg-soil-bg-alt rounded-full h-2">
                             <div class="bg-soil-accent h-2 rounded-full" style="width: {{ $soilScan->health_score }}%"></div>
@@ -78,12 +83,25 @@
                     <span class="font-semibold text-soil-ink">{{ $soilScan->confidence_level ?? 'N/A' }}</span>
                 </div>
 
+                @if(!empty($soilScan->analysis_result['message']))
+                    <div class="pt-2 border-t border-soil-border">
+                        <p class="text-sm text-soil-ink-dim mb-1">AI Insight</p>
+                        <p class="text-sm text-soil-ink-soft">{{ $soilScan->analysis_result['message'] }}</p>
+                    </div>
+                @endif
+
                 <div class="pt-2 border-t border-soil-border">
                     <p class="text-sm text-soil-ink-dim mb-1">Recommendations</p>
                     <p class="text-sm text-soil-ink-soft whitespace-pre-line">
                         {{ $soilScan->recommendations ?? 'No recommendations available.' }}
                     </p>
                 </div>
+
+                @if(($soilScan->analysis_result['model_version'] ?? null) === 'mock-v1.0')
+                    <p class="text-xs text-soil-ink-dim italic">
+                        Note: AI vision analysis was unavailable for this scan — these are placeholder estimates, not derived from the photo.
+                    </p>
+                @endif
             </div>
         </div>
 

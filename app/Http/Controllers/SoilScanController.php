@@ -107,6 +107,17 @@ class SoilScanController extends Controller
         // Run AI analysis
         $analysis = $this->soilAnalysisService->analyzeSoil($fullPath, $latitude, $longitude);
 
+        // Reject images that the AI vision check determined aren't soil at all
+        if (!$analysis['is_soil_image']) {
+            Storage::disk('public')->delete($imagePath);
+
+            $detected = $analysis['detected_content'] ?: 'something other than soil';
+
+            return back()
+                ->withInput()
+                ->withErrors(['image' => "This doesn't look like a soil photo (detected: {$detected}). Please upload a clear photo of soil."]);
+        }
+
         // Create soil scan record
         $scan = SoilScan::create([
             'user_id' => $user->id,
@@ -119,6 +130,7 @@ class SoilScanController extends Controller
             'device_latitude' => $deviceLat,
             'device_longitude' => $deviceLon,
             'location_verified' => $locationVerified,
+            'soil_type' => $analysis['soil_type'],
             'nitrogen_estimate' => $analysis['nitrogen_estimate'],
             'phosphorus_estimate' => $analysis['phosphorus_estimate'],
             'potassium_estimate' => $analysis['potassium_estimate'],
