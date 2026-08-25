@@ -104,30 +104,13 @@
         </div>
 
         <!-- Recent Scans -->
-        @if(isset($recent_scans) && count($recent_scans) > 0)
-            <div class="bg-soil-card border border-soil-border rounded-xl">
-                <div class="p-6 border-b border-soil-border">
-                    <h3 class="text-lg font-semibold text-soil-ink">Recent Scans</h3>
-                </div>
-                <div class="p-6">
-                    <div class="space-y-4">
-                        @foreach($recent_scans as $scan)
-                            <div class="flex items-center space-x-4 pb-4 border-b border-soil-border last:border-0 last:pb-0">
-                                <img src="{{ asset('storage/' . $scan->image_path) }}" alt="Scan"
-                                    class="w-16 h-16 rounded-lg object-cover">
-                                <div class="flex-1">
-                                    <p class="font-medium text-soil-ink">{{ ucfirst($scan->scan_type) }} Scan</p>
-                                    <p class="text-sm text-soil-ink-dim">{{ $scan->created_at->format('M d, Y h:i A') }}</p>
-                                </div>
-                                <a href="{{ route($scan->scan_type . '-scans.show', $scan) }}"
-                                    class="text-soil-accent-soft hover:text-soil-accent font-medium text-sm">
-                                    View Details
-                                </a>
-                            </div>
-                        @endforeach
-                    </div>
-                </div>
+        <div class="bg-soil-card border border-soil-border rounded-xl">
+            <div class="p-6 border-b border-soil-border">
+                <h3 class="text-lg font-semibold text-soil-ink">Recent Scans</h3>
             </div>
-        @endif
+            <div class="p-6">
+                @include('partials.recent-scans', ['scans' => $recent_scans])
+            </div>
+        </div>
     </div>
 @endsection

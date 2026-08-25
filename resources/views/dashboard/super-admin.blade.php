@@ -109,7 +109,7 @@
                                     <div class="flex-1 min-w-0">
                                         <p class="text-sm text-soil-ink">
                                             <span class="font-medium">{{ $activity->user->name ?? 'Unknown User' }}</span>
-                                            <span class="text-soil-ink-soft">{{ $activity->description }}</span>
+                                            <span class="text-soil-ink-soft">{{ $activity->activity }}</span>
                                         </p>
                                         <p class="text-xs text-soil-ink-dim mt-1">{{ $activity->created_at->diffForHumans() }}</p>
                                     </div>
@@ -179,6 +179,16 @@
                         </div>
                     </a>
                 </div>
+            </div>
+        </div>
+
+        <!-- Recent Scans -->
+        <div class="bg-soil-card border border-soil-border rounded-xl">
+            <div class="p-6 border-b border-soil-border">
+                <h3 class="text-lg font-semibold text-soil-ink">Recent Scans</h3>
+            </div>
+            <div class="p-6">
+                @include('partials.recent-scans', ['scans' => $recent_scans, 'showUser' => true])
             </div>
         </div>
     </div>

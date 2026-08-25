@@ -122,7 +122,7 @@
                                 </svg>
                             </div>
                             <div class="flex-1 min-w-0">
-                                <p class="text-sm text-soil-ink">{{ $activity->description }}</p>
+                                <p class="text-sm text-soil-ink">{{ $activity->activity }}</p>
                                 <p class="text-xs text-soil-ink-dim mt-1">{{ $activity->created_at->diffForHumans() }}</p>
                             </div>
                         </div>

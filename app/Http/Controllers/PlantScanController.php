@@ -3,21 +3,21 @@
 namespace App\Http\Controllers;
 
 use App\Models\PlantScan;
-use App\Services\PlantAnalysisService;
+use App\Services\PlantHealthEstimator;
 use App\Services\ActivityLogService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 
 class PlantScanController extends Controller
 {
-    protected $plantAnalysisService;
+    protected $plantHealthEstimator;
     protected $activityLogService;
 
     public function __construct(
-        PlantAnalysisService $plantAnalysisService,
+        PlantHealthEstimator $plantHealthEstimator,
         ActivityLogService $activityLogService
     ) {
-        $this->plantAnalysisService = $plantAnalysisService;
+        $this->plantHealthEstimator = $plantHealthEstimator;
         $this->activityLogService = $activityLogService;
     }
 
@@ -68,35 +68,52 @@ class PlantScanController extends Controller
     public function store(Request $request)
     {
         $request->validate([
-            'image' => 'required|image|mimes:jpeg,png,jpg|max:10240',
-            'plant_type' => 'required|string|max:255',
+            'images' => 'required|array|min:1|max:3',
+            'images.*' => 'image|mimes:jpeg,png,jpg|max:5120',
+            // Optional now — leave it blank and the AI identifies the species itself.
+            'plant_type' => 'nullable|string|max:255',
             'growth_stage' => 'nullable|string|max:255',
+            'plant_label' => 'nullable|string|max:255',
+            'symptoms' => 'nullable|string|max:2000',
             'latitude' => 'nullable|numeric',
             'longitude' => 'nullable|numeric',
         ]);
 
         $user = auth()->user();
 
-        // Store the image
-        $imagePath = $request->file('image')->store('plant-scans', 'public');
-        $fullPath = storage_path('app/public/' . $imagePath);
+        // Store every image (up to 3); image_path keeps the first one so any
+        // code still reading that single column carries on working unchanged.
+        $imagePaths = collect($request->file('images'))
+            ->map(fn ($file) => $file->store('plant-scans', 'public'))
+            ->values()
+            ->all();
 
-        // Run AI analysis
-        $analysis = $this->plantAnalysisService->analyzePlant(
-            $fullPath,
+        $fullPaths = array_map(
+            fn ($path) => storage_path('app/public/' . $path),
+            $imagePaths
+        );
+
+        // Run AI analysis (Groq vision call over all photos at once, with an
+        // automatic keyword-heuristic fallback baked into the estimator if
+        // the API is unreachable)
+        $analysis = $this->plantHealthEstimator->analyzeImages(
+            $fullPaths,
             $request->input('plant_type'),
             $request->input('growth_stage'),
-            $request->input('latitude'),
-            $request->input('longitude')
+            $request->input('symptoms')
         );
 
         // Create plant scan record
         $scan = PlantScan::create([
             'user_id' => $user->id,
             'company_id' => $user->company_id,
-            'image_path' => $imagePath,
-            'plant_type' => $request->input('plant_type'),
+            'image_path' => $imagePaths[0],
+            'image_paths' => $imagePaths,
+            'plant_type' => $request->input('plant_type'), // exactly what the user typed, or null — never overwritten
+            'identified_plant' => $analysis['identified_plant'],
+            'identification_confidence' => $analysis['identification_confidence'],
             'growth_stage' => $request->input('growth_stage'),
+            'plant_label' => $request->input('plant_label'),
             'latitude' => $request->input('latitude'),
             'longitude' => $request->input('longitude'),
             'detected_issue' => $analysis['detected_issue'],
@@ -105,6 +122,7 @@ class PlantScanController extends Controller
             'likely_cause' => $analysis['likely_cause'],
             'recommendations' => $analysis['recommendations'],
             'analysis_result' => $analysis['analysis_result'],
+            'source' => $analysis['source'],
         ]);
 
         // Log activity
@@ -152,9 +170,11 @@ class PlantScanController extends Controller
             abort(403, 'Unauthorized access.');
         }
 
-        // Delete image file
-        if (Storage::disk('public')->exists($plantScan->image_path)) {
-            Storage::disk('public')->delete($plantScan->image_path);
+        // Delete every image file belonging to this scan (not just the first)
+        foreach ($plantScan->allImagePaths() as $path) {
+            if (Storage::disk('public')->exists($path)) {
+                Storage::disk('public')->delete($path);
+            }
         }
 
         $plantScan->delete();

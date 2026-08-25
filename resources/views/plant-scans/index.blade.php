@@ -33,9 +33,23 @@
                     <div class="p-6">
                         <!-- Plant Type & Date -->
                         <div class="flex items-center justify-between mb-4">
-                            <span class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-soil-accent/15 text-soil-accent-soft">
-                                {{ $scan->plant_type }}
-                            </span>
+                            <div class="flex items-center gap-2">
+                                @if($scan->plant_type ?? $scan->identified_plant)
+                                    <span class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-soil-accent/15 text-soil-accent-soft">
+                                        {{ $scan->plant_type ?? $scan->identified_plant }}
+                                    </span>
+                                @endif
+                                @if($scan->plant_type && $scan->identified_plant && strtolower($scan->plant_type) !== strtolower($scan->identified_plant))
+                                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-soil-gold/15 text-soil-gold" title="AI identified this as {{ $scan->identified_plant }} instead">
+                                        Mismatch
+                                    </span>
+                                @endif
+                                @if($scan->source === 'heuristic_fallback')
+                                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-soil-gold/15 text-soil-gold" title="AI vision was unavailable for this scan">
+                                        Fallback
+                                    </span>
+                                @endif
+                            </div>
                             <span class="text-sm text-soil-ink-dim">{{ $scan->created_at->format('M d, Y') }}</span>
                         </div>
 
