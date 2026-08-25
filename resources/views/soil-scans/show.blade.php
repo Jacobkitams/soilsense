@@ -11,12 +11,27 @@
     <li class="text-soil-ink">Result</li>
 @endsection
 
+@php
+    $images = $soilScan->allImagePaths();
+@endphp
+
 @section('content')
     <div class="max-w-4xl mx-auto space-y-6">
         <div class="bg-soil-card border border-soil-border rounded-xl p-8 grid gap-8 md:grid-cols-2">
             <div>
-                <img src="{{ asset('storage/' . $soilScan->image_path) }}" alt="Soil scan"
+                <img src="{{ asset('storage/' . ($images[0] ?? '')) }}" alt="Soil scan"
                     class="w-full h-64 object-cover rounded-lg border border-soil-border">
+
+                @if(count($images) > 1)
+                    <div class="mt-2 flex gap-2">
+                        @foreach($images as $img)
+                            <a href="{{ asset('storage/' . $img) }}" target="_blank" rel="noopener">
+                                <img src="{{ asset('storage/' . $img) }}" alt="Additional soil photo"
+                                    class="w-16 h-16 rounded-lg object-cover border border-soil-border hover:border-soil-accent-soft transition-colors">
+                            </a>
+                        @endforeach
+                    </div>
+                @endif
 
                 @if($soilScan->latitude && $soilScan->longitude)
                     <div class="mt-4 flex items-center justify-between text-sm">
@@ -109,6 +124,17 @@
             <a href="{{ route('soil-scans.index') }}" class="px-4 py-2 border border-soil-border text-soil-ink-soft rounded-lg hover:bg-white/5">
                 &larr; Back to Soil Scans
             </a>
+
+            @if(auth()->user()->isSuperAdmin() || auth()->user()->isAdmin())
+                <form action="{{ route('soil-scans.destroy', $soilScan) }}" method="POST"
+                    onsubmit="return confirm('Are you sure you want to delete this soil scan? This cannot be undone.');">
+                    @csrf
+                    @method('DELETE')
+                    <button type="submit" class="px-4 py-2 border border-red-500/30 text-red-500 rounded-lg hover:bg-red-500/10">
+                        Delete Scan
+                    </button>
+                </form>
+            @endif
         </div>
     </div>
 @endsection

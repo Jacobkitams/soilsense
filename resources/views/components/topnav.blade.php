@@ -38,10 +38,15 @@
                             @endif
                         </p>
                     </div>
-                    <div
-                        class="w-10 h-10 rounded-full bg-gradient-to-br from-soil-accent to-soil-accent-deep flex items-center justify-center text-soil-bg font-semibold">
-                        {{ strtoupper(substr(auth()->user()->name, 0, 1)) }}
-                    </div>
+                    @if(auth()->user()->profile_picture)
+                        <img src="{{ asset('storage/' . auth()->user()->profile_picture) }}" alt="{{ auth()->user()->name }}"
+                            class="w-10 h-10 rounded-full object-cover">
+                    @else
+                        <div
+                            class="w-10 h-10 rounded-full bg-gradient-to-br from-soil-accent to-soil-accent-deep flex items-center justify-center text-soil-bg font-semibold">
+                            {{ strtoupper(substr(auth()->user()->name, 0, 1)) }}
+                        </div>
+                    @endif
                 </div>
 
                 <!-- Dropdown Arrow -->

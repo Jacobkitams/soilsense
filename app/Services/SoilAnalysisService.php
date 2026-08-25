@@ -8,22 +8,22 @@ use Illuminate\Support\Facades\Log;
 class SoilAnalysisService
 {
     /**
-     * Analyze a soil image and return estimated parameters.
+     * Analyze up to 3 soil photos and return estimated parameters.
      *
-     * When ANTHROPIC_API_KEY is configured, this sends the photo to Claude's
-     * vision API: it first checks whether the image actually shows soil, then
-     * (only if it does) estimates NPK, moisture, and overall health from what
-     * is visible. Without a key configured, or if the API call fails for any
-     * reason, this falls back to a mock estimate so the rest of the app keeps
-     * working — the fallback is flagged in analysis_result so it's never
-     * confused with a real reading.
+     * When ANTHROPIC_API_KEY is configured, this sends the photos to Claude's
+     * vision API: it first checks whether they actually show soil, then
+     * (only if they do) estimates NPK, moisture, and overall health from what
+     * is visible, weighing all angles together. Without a key configured, or
+     * if the API call fails for any reason, this falls back to a mock
+     * estimate so the rest of the app keeps working — the fallback is
+     * flagged in analysis_result so it's never confused with a real reading.
      *
-     * @param string $imagePath Absolute filesystem path to the stored image.
+     * @param array $imagePaths Absolute filesystem paths to the stored images (1-3).
      * @param float|null $latitude
      * @param float|null $longitude
      * @return array
      */
-    public function analyzeSoil(string $imagePath, ?float $latitude = null, ?float $longitude = null): array
+    public function analyzeSoil(array $imagePaths, ?float $latitude = null, ?float $longitude = null): array
     {
         $apiKey = config('services.anthropic.key');
 
@@ -34,7 +34,7 @@ class SoilAnalysisService
         }
 
         try {
-            return $this->aiAnalysis($apiKey, $imagePath, $latitude, $longitude);
+            return $this->aiAnalysis($apiKey, $imagePaths, $latitude, $longitude);
         } catch (\Throwable $e) {
             Log::error('SoilAnalysisService: AI analysis failed, falling back to mock estimate.', [
                 'exception' => get_class($e),
@@ -48,12 +48,18 @@ class SoilAnalysisService
     /**
      * Call Claude's vision API to analyze the actual image content.
      */
-    private function aiAnalysis(string $apiKey, string $imagePath, ?float $latitude, ?float $longitude): array
+    private function aiAnalysis(string $apiKey, array $imagePaths, ?float $latitude, ?float $longitude): array
     {
         $client = new Client(apiKey: $apiKey);
 
-        $imageData = base64_encode(file_get_contents($imagePath));
-        $mediaType = $this->detectMediaType($imagePath);
+        $imageBlocks = array_map(fn (string $path) => [
+            'type' => 'image',
+            'source' => [
+                'type' => 'base64',
+                'mediaType' => $this->detectMediaType($path),
+                'data' => base64_encode(file_get_contents($path)),
+            ],
+        ], $imagePaths);
 
         $schema = [
             'type' => 'object',
@@ -91,16 +97,23 @@ class SoilAnalysisService
             ? "The photo is geotagged at latitude {$latitude}, longitude {$longitude} — you may factor general regional soil expectations into your estimate if relevant."
             : 'No location data is available for this photo.';
 
-        $prompt = <<<PROMPT
-        You are an agronomy assistant reviewing a photo submitted through a soil-scanning app.
+        $photoCount = count($imagePaths);
+        $photoCountLabel = $photoCount <= 1 ? 'one photo' : "{$photoCount} photos, taken from different angles";
+        $multiPhotoInstruction = $photoCount > 1
+            ? ' Weigh all photos together for a more reliable assessment than a single image would give.'
+            : '';
 
-        First, determine whether this image actually shows soil, dirt, or bare ground. If it does NOT
+        $prompt = <<<PROMPT
+        You are an agronomy assistant reviewing {$photoCountLabel} of the same soil sample, submitted through a
+        soil-scanning app.{$multiPhotoInstruction}
+
+        First, determine whether these images actually show soil, dirt, or bare ground. If they do NOT
         (e.g. it's a person, an animal, a plant's leaves, an indoor scene, or an unrelated or blurry
         photo), set is_soil_image to false, describe what you actually see in detected_content, set every
         numeric field to 0, and use message/recommendations to explain that no soil analysis was possible
         and ask for a clear soil photo instead.
 
-        If it IS a soil image, visually assess its color, texture, apparent moisture, and any visible
+        If they ARE soil images, visually assess color, texture, apparent moisture, and any visible
         organic matter or debris to produce realistic NPK and moisture estimates, an overall health score,
         and a confidence level that honestly reflects the limits of estimating soil chemistry from a photo
         alone (do not claim lab-grade certainty). Then give a short professional message and concrete,
@@ -120,14 +133,7 @@ class SoilAnalysisService
                 [
                     'role' => 'user',
                     'content' => [
-                        [
-                            'type' => 'image',
-                            'source' => [
-                                'type' => 'base64',
-                                'mediaType' => $mediaType,
-                                'data' => $imageData,
-                            ],
-                        ],
+                        ...$imageBlocks,
                         ['type' => 'text', 'text' => $prompt],
                     ],
                 ],

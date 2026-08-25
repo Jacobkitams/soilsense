@@ -9,7 +9,7 @@
         <div class="bg-soil-card border border-soil-border rounded-xl p-8">
             <h2 class="text-2xl font-bold text-soil-ink mb-6">Choose Scan Type</h2>
 
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-6" x-data="{ scanType: 'soil', soilPreview: null }">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6" x-data="{ scanType: '{{ old('scan_type', 'soil') }}' }">
                 <!-- Soil Scan Option -->
                 <button @click="scanType = 'soil'"
                     :class="scanType === 'soil' ? 'border-soil-accent bg-soil-accent/10' : 'border-soil-border'"
@@ -47,40 +47,45 @@
                 <!-- Soil Scan Form -->
                 <div x-show="scanType === 'soil'" x-cloak class="col-span-2 mt-6">
                     <form action="{{ route('soil-scans.store') }}" method="POST" enctype="multipart/form-data"
-                        class="space-y-6">
+                        class="space-y-6" x-data="multiImagePicker()" @submit.prevent="submitForm($event)">
                         @csrf
+                        <input type="hidden" name="scan_type" value="soil">
 
                         <div>
                             <label class="block text-sm font-semibold text-soil-ink-soft mb-2">
-                                Upload Soil Image <span class="text-red-500">*</span>
+                                Soil Photos — up to 3 <span class="text-red-500">*</span>
                             </label>
-                            <input type="file" name="image" accept="image/*" required
-                                @change="soilPreview = $event.target.files[0] ? URL.createObjectURL($event.target.files[0]) : null"
-                                class="w-full px-4 py-3 bg-soil-bg-alt border border-soil-border rounded-lg text-soil-ink focus:outline-none focus:ring-2 focus:ring-soil-accent focus:border-soil-accent @error('image') border-red-500 @enderror">
-                            <p class="mt-2 text-sm text-soil-ink-dim">Upload a clear image of the soil. GPS data will be
-                                extracted if available.</p>
-                            @error('image')
+                            <input type="file" x-ref="fileInput" accept="image/*" multiple class="hidden"
+                                @change="addFiles($event.target.files); $event.target.value = ''">
+                            <button type="button" @click="$refs.fileInput.click()"
+                                class="w-full px-4 py-3 bg-soil-bg-alt border border-dashed border-soil-border rounded-lg text-sm font-medium text-soil-ink-soft hover:border-soil-accent-soft transition-colors text-left">
+                                <span x-show="files.length === 0">Click to choose 1&ndash;3 photos</span>
+                                <span x-show="files.length > 0" x-text="files.length + (files.length > 1 ? ' photos selected' : ' photo selected') + (files.length < 3 ? ' — click to add more' : '')"></span>
+                            </button>
+                            <p class="mt-2 text-sm text-soil-ink-dim">
+                                Multiple angles of the same soil sample improve accuracy. Max 3 photos, 10MB each.
+                                GPS data will be extracted if available.
+                            </p>
+
+                            <div class="mt-3 flex gap-3 flex-wrap" x-show="files.length > 0">
+                                <template x-for="(file, index) in files" :key="file.__id">
+                                    <div class="relative w-20 h-20">
+                                        <img :src="file.__url" class="w-20 h-20 rounded-lg object-cover border border-soil-border">
+                                        <button type="button" @click="removeFile(index)"
+                                            class="absolute -top-2 -right-2 w-5 h-5 bg-soil-clay text-white rounded-full flex items-center justify-center text-xs leading-none">
+                                            &times;
+                                        </button>
+                                    </div>
+                                </template>
+                            </div>
+
+                            <p x-show="error" x-text="error" class="mt-2 text-sm text-red-500"></p>
+                            @error('images')
                                 <p class="mt-2 text-sm text-red-500">{{ $message }}</p>
                             @enderror
-
-                            <!-- Image Preview -->
-                            <div x-show="soilPreview" x-cloak class="mt-4">
-                                <img :src="soilPreview" alt="Soil image preview"
-                                    class="w-full max-h-64 object-cover rounded-lg border border-soil-border">
-                            </div>
-                        </div>
-
-                        <div class="grid grid-cols-2 gap-4">
-                            <div>
-                                <label class="block text-sm font-semibold text-soil-ink-soft mb-2">Latitude (Optional)</label>
-                                <input type="number" step="any" name="device_latitude" placeholder="e.g., 40.7128"
-                                    class="w-full px-4 py-3 bg-soil-bg-alt border border-soil-border rounded-lg text-soil-ink focus:outline-none focus:ring-2 focus:ring-soil-accent focus:border-soil-accent">
-                            </div>
-                            <div>
-                                <label class="block text-sm font-semibold text-soil-ink-soft mb-2">Longitude (Optional)</label>
-                                <input type="number" step="any" name="device_longitude" placeholder="e.g., -74.0060"
-                                    class="w-full px-4 py-3 bg-soil-bg-alt border border-soil-border rounded-lg text-soil-ink focus:outline-none focus:ring-2 focus:ring-soil-accent focus:border-soil-accent">
-                            </div>
+                            @error('images.*')
+                                <p class="mt-2 text-sm text-red-500">{{ $message }}</p>
+                            @enderror
                         </div>
 
                         <div class="flex items-center justify-end space-x-4 pt-4">
@@ -88,9 +93,10 @@
                                 class="px-6 py-3 border border-soil-border text-soil-ink-soft rounded-lg font-medium hover:bg-white/5">
                                 Cancel
                             </a>
-                            <button type="submit"
-                                class="px-6 py-3 bg-gradient-to-r from-soil-accent to-soil-accent-soft text-soil-bg rounded-lg font-medium hover:-translate-y-0.5 transition-all">
-                                Analyze Soil
+                            <button type="submit" :disabled="submitting"
+                                class="px-6 py-3 bg-gradient-to-r from-soil-accent to-soil-accent-soft text-soil-bg rounded-lg font-medium hover:-translate-y-0.5 transition-all disabled:opacity-60 disabled:cursor-not-allowed disabled:hover:translate-y-0">
+                                <span x-show="!submitting">Analyze Soil</span>
+                                <span x-show="submitting" x-cloak>Analyzing&hellip;</span>
                             </button>
                         </div>
                     </form>
@@ -99,15 +105,15 @@
                 <!-- Plant Scan Form -->
                 <div x-show="scanType === 'plant'" x-cloak class="col-span-2 mt-6">
                     <form action="{{ route('plant-scans.store') }}" method="POST" enctype="multipart/form-data"
-                        class="space-y-6" x-data="plantImagePicker()"
-                        @submit="if (files.length === 0) { $event.preventDefault(); error = 'Please add at least one photo.'; }">
+                        class="space-y-6" x-data="multiImagePicker()" @submit.prevent="submitForm($event)">
                         @csrf
+                        <input type="hidden" name="scan_type" value="plant">
 
                         <div>
                             <label class="block text-sm font-semibold text-soil-ink-soft mb-2">
                                 Plant Photos — up to 3 <span class="text-red-500">*</span>
                             </label>
-                            <input type="file" x-ref="fileInput" name="images[]" accept="image/*" multiple class="hidden"
+                            <input type="file" x-ref="fileInput" accept="image/*" multiple class="hidden"
                                 @change="addFiles($event.target.files); $event.target.value = ''">
                             <button type="button" @click="$refs.fileInput.click()"
                                 class="w-full px-4 py-3 bg-soil-bg-alt border border-dashed border-soil-border rounded-lg text-sm font-medium text-soil-ink-soft hover:border-soil-accent-soft transition-colors text-left">
@@ -140,33 +146,6 @@
                         </div>
 
                         <div>
-                            <label class="block text-sm font-semibold text-soil-ink-soft mb-2">Plant Type (Optional)</label>
-                            <input type="text" name="plant_type" placeholder="e.g., Tomato, Wheat, Corn"
-                                class="w-full px-4 py-3 bg-soil-bg-alt border border-soil-border rounded-lg text-soil-ink focus:outline-none focus:ring-2 focus:ring-soil-accent focus:border-soil-accent">
-                            <p class="mt-2 text-sm text-soil-ink-dim">Leave blank to let the AI identify the species from the photo — it also double-checks your answer against the image either way.</p>
-                        </div>
-
-                        <div>
-                            <label class="block text-sm font-semibold text-soil-ink-soft mb-2">Plant Label (Optional)</label>
-                            <input type="text" name="plant_label" placeholder="e.g., Balcony tomato #1"
-                                class="w-full px-4 py-3 bg-soil-bg-alt border border-soil-border rounded-lg text-soil-ink focus:outline-none focus:ring-2 focus:ring-soil-accent focus:border-soil-accent">
-                            <p class="mt-2 text-sm text-soil-ink-dim">Give it a name to track this specific plant across future scans and see whether it's improving over time.</p>
-                        </div>
-
-                        <div class="grid grid-cols-2 gap-4">
-                            <div>
-                                <label class="block text-sm font-semibold text-soil-ink-soft mb-2">Latitude (Optional)</label>
-                                <input type="number" step="any" name="latitude" placeholder="e.g., 40.7128"
-                                    class="w-full px-4 py-3 bg-soil-bg-alt border border-soil-border rounded-lg text-soil-ink focus:outline-none focus:ring-2 focus:ring-soil-accent focus:border-soil-accent">
-                            </div>
-                            <div>
-                                <label class="block text-sm font-semibold text-soil-ink-soft mb-2">Longitude (Optional)</label>
-                                <input type="number" step="any" name="longitude" placeholder="e.g., -74.0060"
-                                    class="w-full px-4 py-3 bg-soil-bg-alt border border-soil-border rounded-lg text-soil-ink focus:outline-none focus:ring-2 focus:ring-soil-accent focus:border-soil-accent">
-                            </div>
-                        </div>
-
-                        <div>
                             <label class="block text-sm font-semibold text-soil-ink-soft mb-2">Symptoms (Optional)</label>
                             <textarea name="symptoms" rows="3" placeholder="Describe any visible symptoms..."
                                 class="w-full px-4 py-3 bg-soil-bg-alt border border-soil-border rounded-lg text-soil-ink focus:outline-none focus:ring-2 focus:ring-soil-accent focus:border-soil-accent"></textarea>
@@ -177,9 +156,10 @@
                                 class="px-6 py-3 border border-soil-border text-soil-ink-soft rounded-lg font-medium hover:bg-white/5">
                                 Cancel
                             </a>
-                            <button type="submit"
-                                class="px-6 py-3 bg-gradient-to-r from-soil-gold to-soil-clay text-soil-bg rounded-lg font-medium hover:-translate-y-0.5 transition-all">
-                                Analyze Plant
+                            <button type="submit" :disabled="submitting"
+                                class="px-6 py-3 bg-gradient-to-r from-soil-gold to-soil-clay text-soil-bg rounded-lg font-medium hover:-translate-y-0.5 transition-all disabled:opacity-60 disabled:cursor-not-allowed disabled:hover:translate-y-0">
+                                <span x-show="!submitting">Analyze Plant</span>
+                                <span x-show="submitting" x-cloak>Analyzing&hellip;</span>
                             </button>
                         </div>
                     </form>
@@ -209,10 +189,19 @@
 
     @push('scripts')
         <script>
-            function plantImagePicker() {
+            // Photos are tracked entirely in the `files` array and submitted via
+            // fetch() + FormData built by hand. Earlier this synced a hidden
+            // <input type="file"> via the DataTransfer API instead, but that
+            // requires clearing the input's native value on every pick (so
+            // re-picking the same file still fires 'change'), then rebuilding
+            // it — and rebuilding a FileList from Alpine-reactive File objects
+            // is unreliable across browsers. Going through FormData directly
+            // sidesteps that native-file-input dance altogether.
+            function multiImagePicker() {
                 return {
                     files: [],
                     error: '',
+                    submitting: false,
                     addFiles(fileList) {
                         this.error = '';
                         for (const f of Array.from(fileList)) {
@@ -224,18 +213,44 @@
                             f.__url = URL.createObjectURL(f);
                             this.files.push(f);
                         }
-                        this.syncInput();
                     },
                     removeFile(index) {
                         URL.revokeObjectURL(this.files[index].__url);
                         this.files.splice(index, 1);
                         this.error = '';
-                        this.syncInput();
                     },
-                    syncInput() {
-                        const dt = new DataTransfer();
-                        this.files.forEach(f => dt.items.add(f));
-                        this.$refs.fileInput.files = dt.files;
+                    async submitForm(event) {
+                        if (this.submitting) return;
+
+                        if (this.files.length === 0) {
+                            this.error = 'Please add at least one photo.';
+                            return;
+                        }
+
+                        this.error = '';
+                        this.submitting = true;
+
+                        const form = event.target;
+                        const formData = new FormData(form);
+                        // Alpine wraps pushed objects in a reactivity Proxy; unwrap back
+                        // to the real File object before handing it to FormData.
+                        this.files.forEach(f => formData.append('images[]', Alpine.raw(f)));
+
+                        try {
+                            const response = await fetch(form.action, {
+                                method: 'POST',
+                                body: formData,
+                                credentials: 'same-origin',
+                                headers: { 'Accept': 'text/html' },
+                            });
+                            // Follow through to the final page (result on success,
+                            // or the form again with flashed validation errors).
+                            window.location.href = response.url;
+                        } catch (e) {
+                            this.submitting = false;
+                            this.error = 'Something went wrong submitting the form. Please check your connection and try again.';
+                            console.error(e);
+                        }
                     },
                 };
             }

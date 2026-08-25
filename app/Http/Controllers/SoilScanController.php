@@ -69,21 +69,36 @@ class SoilScanController extends Controller
     public function store(Request $request)
     {
         $request->validate([
-            'image' => 'required|image|mimes:jpeg,png,jpg|max:10240',
+            'images' => 'required|array|min:1|max:3',
+            'images.*' => 'image|mimes:jpeg,png,jpg|max:10240',
             'device_latitude' => 'nullable|numeric',
             'device_longitude' => 'nullable|numeric',
         ]);
 
         $user = auth()->user();
 
-        // Store the image
-        $imagePath = $request->file('image')->store('soil-scans', 'public');
-        $fullPath = storage_path('app/public/' . $imagePath);
+        // Store every image (up to 3); image_path keeps the first one so any
+        // code still reading that single column carries on working unchanged.
+        $imagePaths = collect($request->file('images'))
+            ->map(fn ($file) => $file->store('soil-scans', 'public'))
+            ->values()
+            ->all();
 
-        // Extract GPS from EXIF
-        $exifGPS = $this->exifService->extractGPS($fullPath);
-        $photoLat = $exifGPS['latitude'] ?? null;
-        $photoLon = $exifGPS['longitude'] ?? null;
+        $fullPaths = array_map(
+            fn ($path) => storage_path('app/public/' . $path),
+            $imagePaths
+        );
+
+        // Extract GPS from EXIF — try each photo until one actually has it
+        $photoLat = $photoLon = null;
+        foreach ($fullPaths as $path) {
+            $exifGPS = $this->exifService->extractGPS($path);
+            if (($exifGPS['latitude'] ?? null) && ($exifGPS['longitude'] ?? null)) {
+                $photoLat = $exifGPS['latitude'];
+                $photoLon = $exifGPS['longitude'];
+                break;
+            }
+        }
 
         // Get device GPS
         $deviceLat = $request->input('device_latitude');
@@ -104,25 +119,28 @@ class SoilScanController extends Controller
         $latitude = $photoLat ?? $deviceLat;
         $longitude = $photoLon ?? $deviceLon;
 
-        // Run AI analysis
-        $analysis = $this->soilAnalysisService->analyzeSoil($fullPath, $latitude, $longitude);
+        // Run AI analysis (over every photo at once, for a more reliable read)
+        $analysis = $this->soilAnalysisService->analyzeSoil($fullPaths, $latitude, $longitude);
 
         // Reject images that the AI vision check determined aren't soil at all
         if (!$analysis['is_soil_image']) {
-            Storage::disk('public')->delete($imagePath);
+            foreach ($imagePaths as $path) {
+                Storage::disk('public')->delete($path);
+            }
 
             $detected = $analysis['detected_content'] ?: 'something other than soil';
 
             return back()
                 ->withInput()
-                ->withErrors(['image' => "This doesn't look like a soil photo (detected: {$detected}). Please upload a clear photo of soil."]);
+                ->withErrors(['images' => "This doesn't look like a soil photo (detected: {$detected}). Please upload a clear photo of soil."]);
         }
 
         // Create soil scan record
         $scan = SoilScan::create([
             'user_id' => $user->id,
             'company_id' => $user->company_id,
-            'image_path' => $imagePath,
+            'image_path' => $imagePaths[0],
+            'image_paths' => $imagePaths,
             'latitude' => $latitude,
             'longitude' => $longitude,
             'photo_latitude' => $photoLat,
@@ -186,9 +204,11 @@ class SoilScanController extends Controller
             abort(403, 'Unauthorized access.');
         }
 
-        // Delete image file
-        if (Storage::disk('public')->exists($soilScan->image_path)) {
-            Storage::disk('public')->delete($soilScan->image_path);
+        // Delete every image file belonging to this scan (not just the first)
+        foreach ($soilScan->allImagePaths() as $path) {
+            if (Storage::disk('public')->exists($path)) {
+                Storage::disk('public')->delete($path);
+            }
         }
 
         $soilScan->delete();

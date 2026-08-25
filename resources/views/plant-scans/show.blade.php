@@ -235,6 +235,17 @@
             <a href="{{ route('plant-scans.index') }}" class="px-4 py-2 border border-soil-border text-soil-ink-soft rounded-lg hover:bg-white/5">
                 &larr; Back to Plant Scans
             </a>
+
+            @if(auth()->user()->isSuperAdmin() || auth()->user()->isAdmin())
+                <form action="{{ route('plant-scans.destroy', $plantScan) }}" method="POST"
+                    onsubmit="return confirm('Are you sure you want to delete this plant scan? This cannot be undone.');">
+                    @csrf
+                    @method('DELETE')
+                    <button type="submit" class="px-4 py-2 border border-red-500/30 text-red-500 rounded-lg hover:bg-red-500/10">
+                        Delete Scan
+                    </button>
+                </form>
+            @endif
         </div>
     </div>
 @endsection

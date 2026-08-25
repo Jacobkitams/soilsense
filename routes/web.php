@@ -64,12 +64,16 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/soil-scans/create', [SoilScanController::class, 'create'])->name('soil-scans.create');
     Route::post('/soil-scans', [SoilScanController::class, 'store'])->name('soil-scans.store');
     Route::get('/soil-scans/{soilScan}', [SoilScanController::class, 'show'])->name('soil-scans.show');
+    // Role/company checks happen in the controller (admin/super_admin only).
+    Route::delete('/soil-scans/{soilScan}', [SoilScanController::class, 'destroy'])->name('soil-scans.destroy');
 
     // Plant Scans
     Route::get('/plant-scans', [PlantScanController::class, 'index'])->name('plant-scans.index');
     Route::get('/plant-scans/create', [PlantScanController::class, 'create'])->name('plant-scans.create');
     Route::post('/plant-scans', [PlantScanController::class, 'store'])->name('plant-scans.store');
     Route::get('/plant-scans/{plantScan}', [PlantScanController::class, 'show'])->name('plant-scans.show');
+    // Role/company checks happen in the controller (admin/super_admin only).
+    Route::delete('/plant-scans/{plantScan}', [PlantScanController::class, 'destroy'])->name('plant-scans.destroy');
 
     // Unified Scan Routes for Staff
     Route::get('/scans/create', function () {

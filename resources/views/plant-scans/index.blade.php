@@ -87,9 +87,21 @@
                         </div>
 
                         <!-- View Details Button -->
-                        <a href="{{ route('plant-scans.show', $scan) }}" class="block w-full text-center px-4 py-2 bg-soil-accent/15 text-soil-accent-soft rounded-lg hover:bg-soil-accent/25 transition-colors font-medium">
-                            View Full Report
-                        </a>
+                        <div class="flex items-center gap-2">
+                            <a href="{{ route('plant-scans.show', $scan) }}" class="flex-1 text-center px-4 py-2 bg-soil-accent/15 text-soil-accent-soft rounded-lg hover:bg-soil-accent/25 transition-colors font-medium">
+                                View Full Report
+                            </a>
+                            @if(auth()->user()->isSuperAdmin() || auth()->user()->isAdmin())
+                                <form action="{{ route('plant-scans.destroy', $scan) }}" method="POST"
+                                    onsubmit="return confirm('Are you sure you want to delete this plant scan? This cannot be undone.');">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="px-4 py-2 border border-red-500/30 text-red-500 rounded-lg hover:bg-red-500/10 font-medium">
+                                        Delete
+                                    </button>
+                                </form>
+                            @endif
+                        </div>
                     </div>
                 </div>
             @endforeach

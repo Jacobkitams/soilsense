@@ -99,10 +99,22 @@
                                         <div class="text-xs text-soil-ink-dim">{{ $scan->created_at->format('h:i A') }}</div>
                                     </td>
                                     <td class="px-6 py-4">
-                                        <a href="{{ route('soil-scans.show', $scan) }}"
-                                            class="text-soil-accent-soft hover:text-soil-accent font-medium text-sm">
-                                            View Details
-                                        </a>
+                                        <div class="flex items-center space-x-3">
+                                            <a href="{{ route('soil-scans.show', $scan) }}"
+                                                class="text-soil-accent-soft hover:text-soil-accent font-medium text-sm">
+                                                View Details
+                                            </a>
+                                            @if(auth()->user()->isSuperAdmin() || auth()->user()->isAdmin())
+                                                <form action="{{ route('soil-scans.destroy', $scan) }}" method="POST" class="inline"
+                                                    onsubmit="return confirm('Are you sure you want to delete this soil scan? This cannot be undone.');">
+                                                    @csrf
+                                                    @method('DELETE')
+                                                    <button type="submit" class="text-red-500 hover:text-red-400 font-medium text-sm">
+                                                        Delete
+                                                    </button>
+                                                </form>
+                                            @endif
+                                        </div>
                                     </td>
                                 </tr>
                             @endforeach
